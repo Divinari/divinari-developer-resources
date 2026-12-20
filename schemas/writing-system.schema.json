@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Divinari/divinari-developer-resources/schemas/writing-system.schema.json",
+  "$id": "https://divinari.app/schemas/v1/writing-system.schema.json",
   "title": "Divinari Public Writing System Stroke Specification",
   "type": "object",
   "additionalProperties": false,
@@ -18,7 +18,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+      "const": "1.0.0"
     },
     "script_id": {
       "type": "string",
