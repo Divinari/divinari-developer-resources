@@ -1,0 +1,364 @@
+openapi: 3.1.0
+info:
+  title: Divinari Public Dictionary API
+  version: 1.0.0
+  summary: Read-only public dictionary, language catalog, and pronunciation audio API
+  description: |
+    Strictly read-only OpenAPI 3.1.0 contract for Divinari's intentionally public
+    dictionary endpoints (`https://divinari.app/api/dictionary`).
+    No unauthenticated write endpoints exist or are planned.
+    Lexicon data published in open repositories carries CC BY 4.0 attribution metadata.
+  contact:
+    name: Divinari Developer Support
+    url: https://divinari.app/contact/
+    email: support@divinari.app
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+servers:
+  - url: https://divinari.app
+    description: Production Divinari public read-only gateway
+tags:
+  - name: Dictionary
+    description: Read-only bilingual dictionary search and language inventory
+  - name: Audio
+    description: Read-only pronunciation audio streaming
+paths:
+  /api/dictionary/languages:
+    get:
+      operationId: listDictionaryLanguages
+      summary: List supported public dictionary language tracks
+      tags:
+        - Dictionary
+      responses:
+        "200":
+          description: Supported language catalog
+          headers:
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/RateLimitLimit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimitRemaining"
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LanguageListResponse"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/dictionary/search:
+    get:
+      operationId: searchDictionary
+      summary: Search dictionary headwords and English glosses
+      tags:
+        - Dictionary
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Headword, transliteration, or English gloss query (Unicode NFC recommended)
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+        - name: lang
+          in: query
+          required: false
+          description: Optional ISO 639-1 / ISO 639-3 target language filter (e.g., `tl`, `ceb`, `el`)
+          schema:
+            type: string
+            pattern: "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of matching entries to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Ranked dictionary matches with attribution metadata
+          headers:
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/RateLimitLimit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimitRemaining"
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DictionarySearchResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/dictionary/audio:
+    get:
+      operationId: getDictionaryAudio
+      summary: Stream pronunciation audio for a dictionary phrase
+      tags:
+        - Audio
+      parameters:
+        - name: text
+          in: query
+          required: true
+          description: Text phrase to synthesize or retrieve from cache
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+        - name: lang
+          in: query
+          required: true
+          description: Language code (e.g., `tl`, `ceb`, `hil`, `el`, `ja`, `hi`)
+          schema:
+            type: string
+            pattern: "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+        - name: voice
+          in: query
+          required: false
+          description: Optional voice gender preference
+          schema:
+            type: string
+            enum:
+              - female
+              - male
+            default: female
+      responses:
+        "200":
+          description: MPEG pronunciation audio stream
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/RateLimitLimit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimitRemaining"
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+components:
+  headers:
+    RateLimitLimit:
+      description: Maximum requests permitted in the current rate-limit window
+      schema:
+        type: integer
+        example: 60
+    RateLimitRemaining:
+      description: Remaining requests permitted in the current rate-limit window
+      schema:
+        type: integer
+        example: 58
+    CacheControl:
+      description: HTTP caching directive for public read-only responses
+      schema:
+        type: string
+        example: public, max-age=3600
+  schemas:
+    Attribution:
+      type: object
+      additionalProperties: false
+      required:
+        - license
+        - source
+        - url
+      properties:
+        license:
+          type: string
+          example: CC-BY-4.0
+        source:
+          type: string
+          example: Divinari Open Language Resources
+        url:
+          type: string
+          format: uri
+          example: https://divinari.app/tools/dictionary/
+    LanguageTrack:
+      type: object
+      required:
+        - code
+        - name
+        - script
+      properties:
+        code:
+          type: string
+          example: tl
+        name:
+          type: string
+          example: Tagalog
+        native_name:
+          type: string
+          example: Tagalog
+        script:
+          type: string
+          example: Latin / Baybayin
+        region:
+          type: string
+          example: Philippines
+        entry_count:
+          type: integer
+          minimum: 0
+          example: 20450
+    LanguageListResponse:
+      type: object
+      required:
+        - schema_version
+        - languages
+        - attribution
+      properties:
+        schema_version:
+          type: string
+          const: 1.0.0
+        languages:
+          type: array
+          items:
+            $ref: "#/components/schemas/LanguageTrack"
+        attribution:
+          $ref: "#/components/schemas/Attribution"
+    DictionaryExample:
+      type: object
+      required:
+        - sentence_text
+        - translation
+      properties:
+        sentence_text:
+          type: string
+          example: Maraming salamat po sa inyong tulong.
+        translation:
+          type: string
+          example: Thank you very much for your help.
+    DictionaryEntry:
+      type: object
+      required:
+        - concept_key
+        - language_code
+        - term
+        - gloss
+      properties:
+        concept_key:
+          type: string
+          example: GRATITUDE_THANK_YOU
+        language_code:
+          type: string
+          example: tl
+        term:
+          type: string
+          example: salamat
+        normalized_term:
+          type: string
+          example: salamat
+        part_of_speech:
+          type: string
+          example: interjection
+        gloss:
+          type: string
+          example: thank you
+        definition:
+          type: string
+        ipa:
+          type: string
+          example: /sa.ˈla.mat/
+        romanization:
+          type: string
+        script_form:
+          type: string
+          example: ᜐᜎᜋᜆ᜴
+        examples:
+          type: array
+          items:
+            $ref: "#/components/schemas/DictionaryExample"
+        attribution:
+          $ref: "#/components/schemas/Attribution"
+    DictionarySearchResponse:
+      type: object
+      required:
+        - schema_version
+        - query
+        - total
+        - results
+        - attribution
+      properties:
+        schema_version:
+          type: string
+          const: 1.0.0
+        query:
+          type: string
+          example: salamat
+        language_filter:
+          type:
+            - string
+            - "null"
+          example: tl
+        total:
+          type: integer
+          minimum: 0
+          example: 1
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/DictionaryEntry"
+        attribution:
+          $ref: "#/components/schemas/Attribution"
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          example: invalid_parameter
+        message:
+          type: string
+          example: Query parameter 'q' is required.
+        request_id:
+          type: string
+          example: req_01j8x2abcd1234
+  responses:
+    BadRequest:
+      description: Invalid or missing query parameter
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Requested audio asset or language entry was not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    RateLimited:
+      description: Rate limit exceeded; retry after window reset
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying
+          schema:
+            type: integer
+            example: 60
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ServerError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

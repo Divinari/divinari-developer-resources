@@ -93,21 +93,54 @@ def _validate_with_stdlib_schema(data: Any, schema: dict[str, Any], path: str = 
     return errors
 
 
+def _format_codepoints(text: str) -> str:
+    return " ".join(f"U+{ord(ch):04X}" for ch in text)
+
+
+def diagnose_nfc_issues(text: str, max_issues: int = 5) -> list[str]:
+    """Return exact line/column/codepoint diagnostics for non-NFC Unicode sequences."""
+    diagnostics: list[str] = []
+    for line_no, line in enumerate(text.split("\n"), start=1):
+        norm_line = unicodedata.normalize("NFC", line)
+        if line == norm_line:
+            continue
+        # Find the first differing column and grab a small visual window around it
+        col = 0
+        limit = min(len(line), len(norm_line))
+        while col < limit and line[col] == norm_line[col]:
+            col += 1
+        end_orig = min(len(line), col + 2)
+        orig_seq = line[col:end_orig]
+        nfc_seq = unicodedata.normalize("NFC", orig_seq)
+        diagnostics.append(
+            f"line {line_no}, col {col + 1}: {_format_codepoints(orig_seq)} -> NFC {_format_codepoints(nfc_seq)}"
+        )
+        if len(diagnostics) >= max_issues:
+            break
+    return diagnostics
+
+
 def check_syntax_and_encoding(file_path: pathlib.Path) -> list[str]:
     errors: list[str] = []
     if file_path.suffix.lower() in {".wav", ".mp3", ".ogg", ".flac", ".m4a", ".sqlite", ".db", ".enc"}:
         return [f"{file_path}: forbidden binary audio/database/encrypted file extension"]
     raw = file_path.read_bytes()
     if raw.startswith(b"\xef\xbb\xbf"):
-        errors.append(f"{file_path}: contains UTF-8 BOM")
-    if b"\r\n" in raw:
-        errors.append(f"{file_path}: contains CRLF line endings")
+        errors.append(f"{file_path}: contains UTF-8 BOM at byte offset 0")
+    crlf_count = raw.count(b"\r\n")
+    if crlf_count > 0:
+        first_offset = raw.find(b"\r\n")
+        errors.append(
+            f"{file_path}: contains {crlf_count} CRLF line ending(s) (first at byte offset {first_offset})"
+        )
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as exc:
         return [f"{file_path}: invalid UTF-8 ({exc})"]
     if text != unicodedata.normalize("NFC", text):
-        errors.append(f"{file_path}: not Unicode NFC normalized")
+        details = diagnose_nfc_issues(text)
+        suffix = f" ({'; '.join(details)})" if details else ""
+        errors.append(f"{file_path}: not Unicode NFC normalized{suffix}")
     if text and not text.endswith("\n"):
         errors.append(f"{file_path}: missing trailing newline")
     if file_path.suffix.lower() == ".json":
@@ -226,6 +259,44 @@ def check_anti_synthetic(data: Any) -> list[str]:
     return errors
 
 
+def check_writing_system_strokes(data: dict[str, Any]) -> list[str]:
+    """Verify stroke_count matches len(strokes) and all stroke points stay within [0.0, 1.0]."""
+    errors: list[str] = []
+    characters = data.get("characters")
+    if not isinstance(characters, list):
+        return errors
+    for c_idx, ch in enumerate(characters):
+        if not isinstance(ch, dict):
+            continue
+        cid = ch.get("character_id", f"index_{c_idx}")
+        strokes = ch.get("strokes")
+        stroke_count = ch.get("stroke_count")
+        if not isinstance(strokes, list):
+            continue
+        if isinstance(stroke_count, int) and stroke_count != len(strokes):
+            errors.append(
+                f"characters[{c_idx}] ({cid}): stroke_count {stroke_count} != len(strokes) {len(strokes)}"
+            )
+        for s_idx, stroke in enumerate(strokes):
+            if not isinstance(stroke, dict):
+                continue
+            points = stroke.get("points")
+            if not isinstance(points, list):
+                continue
+            for p_idx, pt in enumerate(points):
+                if not isinstance(pt, dict):
+                    continue
+                for axis in ("x", "y"):
+                    val = pt.get(axis)
+                    if isinstance(val, (int, float)) and not isinstance(val, bool):
+                        if val < 0.0 or val > 1.0:
+                            errors.append(
+                                f"characters[{c_idx}] ({cid}).strokes[{s_idx}].points[{p_idx}].{axis}: "
+                                f"coordinate {val} out of bounds [0.0, 1.0]"
+                            )
+    return errors
+
+
 def validate_file(file_path: pathlib.Path, schema_path: pathlib.Path | None = None, checks: list[str] | None = None) -> list[str]:
     active = set(checks or ["all"])
     errors: list[str] = []
@@ -242,6 +313,8 @@ def validate_file(file_path: pathlib.Path, schema_path: pathlib.Path | None = No
             errors.extend(check_duplicates_and_spans(data))
         if active & {"all", "provenance-and-license"}:
             errors.extend(check_provenance_and_license(data))
+        if active & {"all", "schema", "strokes"}:
+            errors.extend(check_writing_system_strokes(data))
     if active & {"all", "anti-synthetic"}:
         errors.extend(check_anti_synthetic(data))
     if active & {"all", "formatting"}:
@@ -253,6 +326,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Divinari public open-data validator CLI")
     parser.add_argument("target", help="JSON contribution file to validate")
     parser.add_argument("--schema", help="Path to Draft 2020-12 JSON Schema file")
+    parser.add_argument("--json", action="store_true", dest="json_output", help="Emit machine-readable JSON output")
     parser.add_argument(
         "--check",
         default="all",
@@ -264,6 +338,7 @@ def main() -> int:
             "provenance-and-license",
             "anti-synthetic",
             "formatting",
+            "strokes",
         ],
     )
     args = parser.parse_args()
@@ -272,6 +347,17 @@ def main() -> int:
         pathlib.Path(args.schema) if args.schema else None,
         [args.check],
     )
+    if args.json_output:
+        payload = {
+            "target": args.target,
+            "schema": args.schema,
+            "check": args.check,
+            "valid": len(errs) == 0,
+            "error_count": len(errs),
+            "errors": errs,
+        }
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0 if not errs else 1
     if errs:
         for e in errs:
             print(f"ERROR: {e}", file=sys.stderr)
