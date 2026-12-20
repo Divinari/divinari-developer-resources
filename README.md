@@ -47,6 +47,16 @@ pytest -q validator/tests/
 
 ---
 
+## Featured Free Language & Linguistic Resources
+
+Reference web endpoints and interactive tools showcasing the schemas and read-only Public Dictionary OpenAPI v1 specification:
+
+- **Dictionary & Bilingual Pairs:** [Multilingual Dictionary](https://divinari.app/tools/dictionary/) • [English ↔ Ibanag](https://divinari.app/tools/dictionary/pairs/english-to-ibanag/) • [English ↔ Aklanon](https://divinari.app/tools/dictionary/pairs/english-to-aklanon/) • [English ↔ Ilocano](https://divinari.app/tools/dictionary/pairs/english-to-ilocano/) • [English ↔ Hiligaynon](https://divinari.app/tools/dictionary/pairs/english-to-hiligaynon/)
+- **Language & Heritage Guides:** [Ibanag](https://divinari.app/languages/ibanag/) • [Bisayan / Visayan Languages Guide](https://divinari.app/blog/visayan-dialects/) • [Hebrew](https://divinari.app/languages/hebrew/) • [Swahili](https://divinari.app/languages/swahili/) • [Okinawan](https://divinari.app/languages/okinawan/)
+- **Interactive Linguistic Tools:** [Baybayin Converter](https://divinari.app/tools/baybayin/) • [68-Language Verb Explorer](https://divinari.app/tools/verbs/) • [Heritage Showcases](https://divinari.app/heritage/)
+
+---
+
 ## Licensing, Contributions & Security
 
 - Code, schemas, specifications, and tooling: **Apache License, Version 2.0** ([LICENSE](./LICENSE), [NOTICE](./NOTICE)).
