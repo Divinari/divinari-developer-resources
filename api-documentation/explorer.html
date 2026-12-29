@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Divinari Public Dictionary API — OpenAPI v1 Explorer</title>
+    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+    <style>
+      body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0a1a1d; color: #f8f8f8; }
+      header { padding: 14px 24px; background: #0a1a1d; border-bottom: 2px solid #ffd700; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+      header h1 { margin: 0; font-size: 1.15rem; color: #ffd700; }
+      header a { color: #f8f8f8; text-decoration: none; font-size: 0.9rem; }
+      #swagger-ui { background: #ffffff; min-height: calc(100vh - 60px); }
+      #fallback { padding: 24px; display: none; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Divinari Public Dictionary API — OpenAPI v1.0.0</h1>
+      <div>
+        <a href="./openapi-v1.yaml">Download OpenAPI YAML</a> &nbsp;|&nbsp;
+        <a href="./quickstart-examples.md">Quickstart Examples</a>
+      </div>
+    </header>
+    <div id="swagger-ui"></div>
+    <div id="fallback">
+      <p>Interactive Swagger UI CDN could not load in this environment. View the raw spec at <a href="./openapi-v1.yaml" style="color:#ffd700;">openapi-v1.yaml</a>.</p>
+    </div>
+    <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js" crossorigin="anonymous"></script>
+    <script>
+      if (window.SwaggerUIBundle) {
+        window.SwaggerUIBundle({
+          url: "./openapi-v1.yaml",
+          dom_id: "#swagger-ui",
+          deepLinking: true,
+          tryItOutEnabled: true,
+        });
+      } else {
+        document.getElementById("swagger-ui").style.display = "none";
+        document.getElementById("fallback").style.display = "block";
+      }
+    </script>
+  </body>
+</html>

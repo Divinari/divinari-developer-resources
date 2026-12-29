@@ -1,0 +1,5 @@
+name: divinari_open_data_models
+description: Generated Dart models for Divinari open-data schemas v1.0.0.
+version: 1.0.0
+environment:
+  sdk: '>=3.0.0 <4.0.0'

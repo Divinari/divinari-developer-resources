@@ -39,5 +39,8 @@ jobs:
           python validator/divinari_validate.py --schema schemas/heritage-contribution.schema.json examples/valid-heritage-contribution.json
           python validator/divinari_validate.py --schema schemas/scripture-bundle.schema.json examples/valid-scripture-kjv-excerpt.json
 
+      - name: Check Generated TS & Dart Models for Drift
+        run: python codegen/generate_models.py --check
+
       - name: Run Pytest Validator Test Suite
         run: pytest -q validator/tests/
