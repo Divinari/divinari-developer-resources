@@ -44,6 +44,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LanguageListResponse"
+              examples:
+                sampleCatalog:
+                  summary: Sample read-only language catalog response
+                  value:
+                    schema_version: "1.0.0"
+                    languages:
+                      - code: tl
+                        name: Tagalog
+                        native_name: Tagalog
+                        script: Latin / Baybayin
+                        region: Philippines
+                        entry_count: 20450
+                      - code: ceb
+                        name: Cebuano
+                        native_name: Sinugboanon
+                        script: Latin / Badlit
+                        region: Central Visayas, Philippines
+                        entry_count: 17983
+                    attribution:
+                      license: CC-BY-4.0
+                      source: Divinari Open Language Resources
+                      url: https://divinari.app/tools/dictionary/
         "429":
           $ref: "#/components/responses/RateLimited"
         "500":
@@ -93,6 +115,34 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DictionarySearchResponse"
+              examples:
+                tagalogSalamat:
+                  summary: Search for Tagalog headword "salamat"
+                  value:
+                    schema_version: "1.0.0"
+                    query: salamat
+                    language_filter: tl
+                    total: 1
+                    results:
+                      - concept_key: GRATITUDE_THANK_YOU
+                        language_code: tl
+                        term: salamat
+                        normalized_term: salamat
+                        part_of_speech: interjection
+                        gloss: thank you
+                        ipa: /sa.ˈla.mat/
+                        script_form: ᜐᜎᜋᜆ᜴
+                        examples:
+                          - sentence_text: Maraming salamat po sa inyong tulong.
+                            translation: Thank you very much for your help.
+                        attribution:
+                          license: CC-BY-4.0
+                          source: Divinari Open Language Resources
+                          url: https://divinari.app/tools/dictionary/
+                    attribution:
+                      license: CC-BY-4.0
+                      source: Divinari Open Language Resources
+                      url: https://divinari.app/tools/dictionary/
         "400":
           $ref: "#/components/responses/BadRequest"
         "429":
@@ -338,12 +388,26 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            missingQuery:
+              summary: Missing required query parameter
+              value:
+                error: invalid_parameter
+                message: Query parameter 'q' is required.
+                request_id: req_01j8x2abcd1234
     NotFound:
       description: Requested audio asset or language entry was not found
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            notFound:
+              summary: Requested phrase audio not available
+              value:
+                error: not_found
+                message: No audio asset was found for the requested language and phrase.
+                request_id: req_01j8x2efgh5678
     RateLimited:
       description: Rate limit exceeded; retry after window reset
       headers:
@@ -356,9 +420,23 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            tooManyRequests:
+              summary: Rate limit exceeded
+              value:
+                error: rate_limited
+                message: Rate limit exceeded (60 requests/minute). Retry after 60 seconds.
+                request_id: req_01j8x2ijkl9012
     ServerError:
       description: Unexpected server error
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            internalError:
+              summary: Unexpected backend failure
+              value:
+                error: internal_error
+                message: An unexpected error occurred while serving the request.
+                request_id: req_01j8x2mnop3456

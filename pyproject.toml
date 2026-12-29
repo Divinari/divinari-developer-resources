@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "divinari-validator"
+version = "1.0.0"
+description = "Standalone clean-room validator and contributor scaffold CLI for Divinari public open-data schemas (v1.0.0)."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Divinari LLC", email = "support@divinari.app" }]
+requires-python = ">=3.10"
+dependencies = [
+    "jsonschema>=4.23.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "PyYAML>=6.0.0",
+]
+
+[project.scripts]
+divinari-validate = "divinari_validate:main"
+divinari-scaffold = "divinari_scaffold:main"
+
+[project.urls]
+Homepage = "https://divinari.app"
+Repository = "https://github.com/Divinari/divinari-developer-resources"
+Issues = "https://github.com/Divinari/divinari-developer-resources/issues"
+
+[tool.setuptools]
+package-dir = { "" = "validator" }
+py-modules = ["divinari_validate", "divinari_scaffold"]
+
+[tool.pytest.ini_options]
+testpaths = ["validator/tests"]
+pythonpath = ["validator", "codegen"]

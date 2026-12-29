@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: Apache-2.0
+name: "Divinari Validate Action"
+description: "Validate Divinari public open-data JSON files against Draft 2020-12 v1.0.0 schemas with Unicode NFC, LF, license provenance, and stroke bounds checks."
+author: "Divinari LLC"
+branding:
+  icon: "check-circle"
+  color: "purple"
+
+inputs:
+  schema:
+    description: "Path to a JSON Schema file (relative to action schemas/ or workspace path)"
+    required: true
+  files:
+    description: "Space-separated list of JSON files or glob patterns to validate"
+    required: true
+  check:
+    description: "Validation check profile (all, syntax-and-encoding, schema, duplicates-and-spans, provenance-and-license, anti-synthetic, formatting, strokes)"
+    required: false
+    default: "all"
+  json:
+    description: "Emit machine-readable JSON diagnostics (true/false)"
+    required: false
+    default: "false"
+  python-version:
+    description: "Python version to install for running the validator CLI"
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install validator dependencies
+      shell: bash
+      run: python -m pip install --no-cache-dir -r "${{ github.action_path }}/validator/requirements.txt"
+
+    - name: Run Divinari open-data validator
+      shell: bash
+      env:
+        INPUT_SCHEMA: ${{ inputs.schema }}
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_CHECK: ${{ inputs.check }}
+        INPUT_JSON: ${{ inputs.json }}
+      run: |
+        SCHEMA_PATH="$INPUT_SCHEMA"
+        if [ ! -f "$SCHEMA_PATH" ] && [ -f "${{ github.action_path }}/$INPUT_SCHEMA" ]; then
+          SCHEMA_PATH="${{ github.action_path }}/$INPUT_SCHEMA"
+        fi
+        if [ ! -f "$SCHEMA_PATH" ]; then
+          echo "::error::Schema file not found: $INPUT_SCHEMA"
+          exit 1
+        fi
+        EXTRA_ARGS=()
+        if [ "$INPUT_JSON" = "true" ]; then
+          EXTRA_ARGS+=(--json)
+        fi
+        STATUS=0
+        shopt -s nullglob
+        for pattern in $INPUT_FILES; do
+          matches=( $pattern )
+          if [ ${#matches[@]} -eq 0 ]; then
+            echo "::error::No files matched pattern: $pattern"
+            STATUS=1
+            continue
+          fi
+          for file in "${matches[@]}"; do
+            python "${{ github.action_path }}/validator/divinari_validate.py" \
+              --schema "$SCHEMA_PATH" \
+              --check "$INPUT_CHECK" \
+              "${EXTRA_ARGS[@]}" \
+              "$file" || STATUS=1
+          done
+        done
+        exit $STATUS

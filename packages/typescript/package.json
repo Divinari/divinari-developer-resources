@@ -1,0 +1,8 @@
+{
+  "name": "@divinari/open-data-models",
+  "version": "1.0.0",
+  "description": "Generated TypeScript interfaces for Divinari open-data schemas v1.0.0.",
+  "license": "Apache-2.0",
+  "types": "src/models.ts",
+  "main": "src/models.ts"
+}
